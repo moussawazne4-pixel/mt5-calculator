@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MT5 Trade Converter</title>
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --card: #161b26;
+      --card2: #1e2535;
+      --border: #2a3347;
+      --accent: #4f8ef7;
+      --accent2: #7c3aed;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+    .header { text-align: center; margin-bottom: 32px; }
+    .header .badge {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+    }
+    .header h1 {
+      font-size: clamp(22px, 5vw, 34px);
+      font-weight: 800;
+      background: linear-gradient(135deg, #e2e8f0, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header p { color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .container { max-width: 860px; margin: 0 auto; display: grid; gap: 20px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    @media (max-width: 560px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    input, select {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 15px;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79,142,247,0.12);
+    }
+    input::placeholder { color: var(--muted); }
+    select option { background: #1e2535; }
+    .price-row { display: flex; gap: 10px; align-items: flex-end; }
+    .price-row .field { flex: 1; }
+    .btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.2s, transform 0.1s;
+      height: 42px;
+    }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn-sm { font-size: 11px; padding: 6px 12px; height: auto; }
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      margin-top: 4px;
+    }
+    .result-box {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .result-box .r-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .result-box .r-value { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1; }
+    .result-box .r-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .result-box.highlight { border-color: var(--accent); background: rgba(79,142,247,0.08); }
+    .result-box.highlight .r-value { color: var(--accent); }
+    .tp-sl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 480px) { .tp-sl-grid { grid-template-columns: 1fr; } }
+    .tp-box, .sl-box {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .tp-box { border-top: 3px solid var(--green); }
+    .sl-box { border-top: 3px solid var(--red); }
+    .tp-box .box-title { color: var(--green); }
+    .sl-box .box-title { color: var(--red); }
+    .box-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pnl-display { margin-top: 14px; padding: 12px; background: var(--bg); border-radius: 8px; }
+    .pnl-display .pnl-label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+    .pnl-display .pnl-amount { font-size: 26px; font-weight: 800; margin-top: 4px; }
+    .pnl-display .pnl-pct { font-size: 13px; font-weight: 600; margin-top: 2px; }
+    .pnl-display.profit .pnl-amount, .pnl-display.profit .pnl-pct { color: var(--green); }
+    .pnl-display.loss .pnl-amount, .pnl-display.loss .pnl-pct { color: var(--red); }
+    .pnl-display.neutral .pnl-amount, .pnl-display.neutral .pnl-pct { color: var(--muted); }
+    .rr-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-top: 16px;
+    }
+    .rr-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .rr-value { font-size: 20px; font-weight: 800; color: var(--yellow); }
+    .rr-pill { margin-left: auto; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; }
+    .rr-good { background: rgba(34,197,94,0.15); color: var(--green); }
+    .rr-ok { background: rgba(245,158,11,0.15); color: var(--yellow); }
+    .rr-bad { background: rgba(239,68,68,0.15); color: var(--red); }
+    .dir-toggle { display: flex; gap: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+    .dir-btn {
+      flex: 1;
+      padding: 10px;
+      background: var(--card2);
+      border: none;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .dir-btn.active-long { background: rgba(34,197,94,0.2); color: var(--green); }
+    .dir-btn.active-short { background: rgba(239,68,68,0.2); color: var(--red); }
+    .disclaimer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+    .spin {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .price-live { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--green); font-weight: 600; }
+    .pulse {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="badge">MT5 Trade Converter</div>
+  <h1>Futures → MT5 Lot Calculator</h1>
+  <p>Convert your margin + leverage trade into MT5 lot size with TP/SL profit analysis</p>
+</div>
+
+<div class="container">
+
+  <!-- TRADE SETUP -->
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>Trade Setup</div>
+    <div class="grid-3" style="margin-bottom:14px;">
+      <div class="field">
+        <label>Asset</label>
+        <select id="asset" onchange="onAssetChange()">
+          <option value="bitcoin" data-symbol="BTC/USD" data-contract="1">Bitcoin (BTC)</option>
+          <option value="ethereum" data-symbol="ETH/USD" data-contract="1">Ethereum (ETH)</option>
+          <option value="ripple" data-symbol="XRP/USD" data-contract="1000">XRP</option>
+          <option value="solana" data-symbol="SOL/USD" data-contract="1">Solana (SOL)</option>
+          <option value="dogecoin" data-symbol="DOGE/USD" data-contract="1000">Dogecoin (DOGE)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Direction</label>
+        <div class="dir-toggle">
+          <button class="dir-btn active-long" id="btn-long" onclick="setDir('long')">LONG</button>
+          <button class="dir-btn" id="btn-short" onclick="setDir('short')">SHORT</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Contract Size (MT5)</label>
+        <input type="number" id="contractSize" value="1" min="0.001" step="any" oninput="calculate()" placeholder="1" />
+      </div>
+    </div>
+    <div class="price-row" style="margin-bottom:14px;">
+      <div class="field">
+        <label>Entry Price (USD) <span id="liveTag"></span></label>
+        <input type="number" id="entryPrice" placeholder="e.g. 84000" step="any" oninput="calculate()" />
+      </div>
+      <button class="btn btn-sm" id="fetchBtn" onclick="fetchPrice()">Live Price</button>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Your Margin (USD)</label>
+        <input type="number" id="margin" value="300" min="1" step="any" oninput="calculate()" />
+      </div>
+      <div class="field">
+        <label>Leverage (X)</label>
+        <input type="number" id="leverage" value="7" min="1" max="2000" step="1" oninput="calculate()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- POSITION RESULTS -->
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--green)"></span>Position Details</div>
+    <div class="results-grid">
+      <div class="result-box">
+        <div class="r-label">Total Exposure</div>
+        <div class="r-value" id="res-exposure">—</div>
+        <div class="r-sub">Margin × Leverage</div>
+      </div>
+      <div class="result-box highlight">
+        <div class="r-label">MT5 Lot Size</div>
+        <div class="r-value" id="res-lots">—</div>
+        <div class="r-sub" id="res-lots-sub">Lots to open</div>
+      </div>
+      <div class="result-box">
+        <div class="r-label">Value per Lot</div>
+        <div class="r-value" id="res-pipval">—</div>
+        <div class="r-sub">USD per $1 price move</div>
+      </div>
+      <div class="result-box">
+        <div class="r-label">Liquidation Price</div>
+        <div class="r-value" id="res-liq">—</div>
+        <div class="r-sub" id="res-liq-sub">~</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TP / SL -->
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--yellow)"></span>Take Profit & Stop Loss</div>
+    <div class="tp-sl-grid">
+      <div class="tp-box">
+        <div class="box-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+          Take Profit
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>TP Price (USD)</label>
+          <input type="number" id="tpPrice" placeholder="e.g. 90000" step="any" oninput="syncPct('tp'); calculate()" />
+        </div>
+        <div class="field">
+          <label>Or % from entry</label>
+          <input type="number" id="tpPct" placeholder="e.g. 5" step="any" oninput="tpPctChange()" />
+        </div>
+        <div class="pnl-display neutral" id="tp-display">
+          <div class="pnl-label">Profit at TP</div>
+          <div class="pnl-amount">—</div>
+          <div class="pnl-pct">Enter TP price above</div>
+        </div>
+      </div>
+      <div class="sl-box">
+        <div class="box-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+          Stop Loss
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>SL Price (USD)</label>
+          <input type="number" id="slPrice" placeholder="e.g. 78000" step="any" oninput="syncPct('sl'); calculate()" />
+        </div>
+        <div class="field">
+          <label>Or % from entry</label>
+          <input type="number" id="slPct" placeholder="e.g. 3" step="any" oninput="slPctChange()" />
+        </div>
+        <div class="pnl-display neutral" id="sl-display">
+          <div class="pnl-label">Loss at SL</div>
+          <div class="pnl-amount">—</div>
+          <div class="pnl-pct">Enter SL price above</div>
+        </div>
+      </div>
+    </div>
+    <div class="rr-bar" id="rr-bar" style="display:none;">
+      <span class="rr-label">Risk / Reward Ratio</span>
+      <span class="rr-value" id="rr-value">1 : —</span>
+      <span class="rr-pill" id="rr-pill">—</span>
+    </div>
+  </div>
+
+  <p class="disclaimer">
+    For educational & planning purposes only. Not financial advice.<br>
+    Lot values vary by broker — always verify with your MT5 broker's contract specs.
+  </p>
+
+</div>
+
+<script>
+  let direction = 'long';
+
+  function setDir(d) {
+    direction = d;
+    document.getElementById('btn-long').className = 'dir-btn' + (d === 'long' ? ' active-long' : '');
+    document.getElementById('btn-short').className = 'dir-btn' + (d === 'short' ? ' active-short' : '');
+    calculate();
+  }
+
+  function onAssetChange() {
+    const sel = document.getElementById('asset');
+    const opt = sel.options[sel.selectedIndex];
+    document.getElementById('contractSize').value = opt.dataset.contract;
+    document.getElementById('entryPrice').value = '';
+    document.getElementById('liveTag').innerHTML = '';
+    calculate();
+  }
+
+  async function fetchPrice() {
+    const btn = document.getElementById('fetchBtn');
+    const asset = document.getElementById('asset').value;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span>';
+    try {
+      const res = await fetch(
+        'https://api.coingecko.com/api/v3/simple/price?ids=' + asset + '&vs_currencies=usd'
+      );
+      const data = await res.json();
+      const price = data[asset] && data[asset].usd;
+      if (price) {
+        document.getElementById('entryPrice').value = price;
+        document.getElementById('liveTag').innerHTML =
+          '<span class="price-live"><span class="pulse"></span>LIVE</span>';
+        calculate();
+      } else {
+        alert('Could not parse price. Enter manually.');
+      }
+    } catch (e) {
+      alert('Could not fetch price. Check your connection or enter manually.');
+    }
+    btn.disabled = false;
+    btn.textContent = 'Live Price';
+  }
+
+  function syncPct(which) {
+    const entry = parseFloat(document.getElementById('entryPrice').value);
+    if (isNaN(entry) || entry <= 0) return;
+    if (which === 'tp') {
+      const tp = parseFloat(document.getElementById('tpPrice').value);
+      if (!isNaN(tp)) {
+        const pct = direction === 'long' ? ((tp - entry) / entry * 100) : ((entry - tp) / entry * 100);
+        document.getElementById('tpPct').value = pct.toFixed(2);
+      }
+    } else {
+      const sl = parseFloat(document.getElementById('slPrice').value);
+      if (!isNaN(sl)) {
+        const pct = direction === 'long' ? ((entry - sl) / entry * 100) : ((sl - entry) / entry * 100);
+        document.getElementById('slPct').value = pct.toFixed(2);
+      }
+    }
+  }
+
+  function tpPctChange() {
+    const entry = parseFloat(document.getElementById('entryPrice').value);
+    const pct = parseFloat(document.getElementById('tpPct').value);
+    if (!isNaN(entry) && !isNaN(pct) && entry > 0) {
+      const tp = direction === 'long' ? entry * (1 + pct / 100) : entry * (1 - pct / 100);
+      document.getElementById('tpPrice').value = tp.toFixed(2);
+      calculate();
+    }
+  }
+
+  function slPctChange() {
+    const entry = parseFloat(document.getElementById('entryPrice').value);
+    const pct = parseFloat(document.getElementById('slPct').value);
+    if (!isNaN(entry) && !isNaN(pct) && entry > 0) {
+      const sl = direction === 'long' ? entry * (1 - pct / 100) : entry * (1 + pct / 100);
+      document.getElementById('slPrice').value = sl.toFixed(2);
+      calculate();
+    }
+  }
+
+  function fmt(n, digits) {
+    if (digits === undefined) digits = 2;
+    if (isNaN(n) || n === null) return '—';
+    return n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
+
+  function fmtUSD(n) {
+    if (isNaN(n) || n === null) return '—';
+    var abs = Math.abs(n);
+    var sign = n < 0 ? '-' : '+';
+    return sign + '$' + fmt(abs);
+  }
+
+  function getSymbol() {
+    var sel = document.getElementById('asset');
+    var opt = sel.options[sel.selectedIndex];
+    return opt.dataset.symbol.split('/')[0];
+  }
+
+  function calculate() {
+    var margin = parseFloat(document.getElementById('margin').value);
+    var leverage = parseFloat(document.getElementById('leverage').value);
+    var entry = parseFloat(document.getElementById('entryPrice').value);
+    var contractSize = parseFloat(document.getElementById('contractSize').value) || 1;
+    var tp = parseFloat(document.getElementById('tpPrice').value);
+    var sl = parseFloat(document.getElementById('slPrice').value);
+
+    if (!isNaN(margin) && !isNaN(leverage) && margin > 0 && leverage > 0) {
+      var exposure = margin * leverage;
+      document.getElementById('res-exposure').textContent = '$' + fmt(exposure);
+
+      if (!isNaN(entry) && entry > 0) {
+        var lots = exposure / (entry * contractSize);
+        document.getElementById('res-lots').textContent = lots.toFixed(4);
+        document.getElementById('res-lots-sub').textContent = contractSize + ' ' + getSymbol() + ' per lot';
+
+        var pipVal = lots * contractSize;
+        document.getElementById('res-pipval').textContent = '$' + fmt(pipVal, 4);
+
+        var distToLiq = margin / (lots * contractSize);
+        var liq = direction === 'long' ? entry - distToLiq : entry + distToLiq;
+        document.getElementById('res-liq').textContent = '$' + fmt(liq);
+        document.getElementById('res-liq-sub').textContent =
+          direction === 'long' ? '▼ Long liquidation' : '▲ Short liquidation';
+
+        // TP
+        if (!isNaN(tp) && tp > 0) {
+          var tpDiff = direction === 'long' ? tp - entry : entry - tp;
+          var tpPnl = tpDiff * lots * contractSize;
+          var tpPct = (tpPnl / margin) * 100;
+          setDisplay('tp-display', tpPnl, tpPct, 'Profit at TP', 'profit');
+        } else {
+          resetDisplay('tp-display', 'Profit at TP', 'Enter TP price above');
+        }
+
+        // SL
+        if (!isNaN(sl) && sl > 0) {
+          var slDiff = direction === 'long' ? entry - sl : sl - entry;
+          var slPnl = -(slDiff * lots * contractSize);
+          var slPct = (slPnl / margin) * 100;
+          setDisplay('sl-display', slPnl, slPct, 'Loss at SL', 'loss');
+        } else {
+          resetDisplay('sl-display', 'Loss at SL', 'Enter SL price above');
+        }
+
+        // RR
+        if (!isNaN(tp) && tp > 0 && !isNaN(sl) && sl > 0) {
+          var tpD = Math.abs(tp - entry);
+          var slD = Math.abs(sl - entry);
+          var rr = tpD / slD;
+          document.getElementById('rr-value').textContent = '1 : ' + fmt(rr);
+          var pill = document.getElementById('rr-pill');
+          if (rr >= 2) { pill.textContent = 'Great RR'; pill.className = 'rr-pill rr-good'; }
+          else if (rr >= 1) { pill.textContent = 'Acceptable'; pill.className = 'rr-pill rr-ok'; }
+          else { pill.textContent = 'Poor RR'; pill.className = 'rr-pill rr-bad'; }
+          document.getElementById('rr-bar').style.display = 'flex';
+        } else {
+          document.getElementById('rr-bar').style.display = 'none';
+        }
+
+      } else {
+        document.getElementById('res-lots').textContent = '—';
+        document.getElementById('res-lots-sub').textContent = 'Enter entry price';
+        document.getElementById('res-pipval').textContent = '—';
+        document.getElementById('res-liq').textContent = '—';
+        document.getElementById('res-liq-sub').textContent = '~';
+        resetDisplay('tp-display', 'Profit at TP', 'Enter entry price first');
+        resetDisplay('sl-display', 'Loss at SL', 'Enter entry price first');
+        document.getElementById('rr-bar').style.display = 'none';
+      }
+    } else {
+      document.getElementById('res-exposure').textContent = '—';
+    }
+  }
+
+  function setDisplay(id, pnl, pct, label, cls) {
+    var el = document.getElementById(id);
+    el.className = 'pnl-display ' + cls;
+    el.innerHTML =
+      '<div class="pnl-label">' + label + '</div>' +
+      '<div class="pnl-amount">' + fmtUSD(pnl) + '</div>' +
+      '<div class="pnl-pct">' + (pct >= 0 ? '+' : '') + fmt(pct) + '% on margin</div>';
+  }
+
+  function resetDisplay(id, label, sub) {
+    var el = document.getElementById(id);
+    el.className = 'pnl-display neutral';
+    el.innerHTML =
+      '<div class="pnl-label">' + label + '</div>' +
+      '<div class="pnl-amount">—</div>' +
+      '<div class="pnl-pct">' + sub + '</div>';
+  }
+
+  calculate();
+</script>
+</body>
+</html>
